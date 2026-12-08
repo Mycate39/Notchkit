@@ -8,7 +8,8 @@ import Foundation
 /// il sert uniquement à animer les barres. macOS demande l'autorisation « Enregistrement
 /// audio du système » et affiche un indicateur tant que la capture tourne.
 ///
-/// Toutes les opérations se font sur `queue` (série) ; la classe n'est pas utilisée ailleurs.
+/// Les échantillons arrivent sur `queue` (série). `start` et `stop` s'appellent hors de cette file :
+/// `AudioDeviceStop` y attendrait un cycle qui attend lui-même la file (interblocage).
 @available(macOS 14.2, *)
 final class SystemAudioTap: @unchecked Sendable {
     enum TapError: LocalizedError {

@@ -62,13 +62,10 @@ final class AudioSpectrumMonitor {
             }
         }
         let tap = SystemAudioTap(queue: queue)
-        let queue = queue
         do {
-            // Démarrage sur la file audio : c'est elle qui recevra les échantillons.
-            try queue.sync {
-                try tap.start { samples, sampleRate in
-                    processor.ingest(samples, sampleRate: sampleRate)
-                }
+            // Démarré hors de la file audio (voir `stop()`) ; c'est elle qui recevra les échantillons.
+            try tap.start { samples, sampleRate in
+                processor.ingest(samples, sampleRate: sampleRate)
             }
             self.tap = tap
             self.processor = processor
@@ -81,7 +78,9 @@ final class AudioSpectrumMonitor {
     func stop() {
         guard let tap else { return }
         if #available(macOS 14.2, *), let tap = tap as? SystemAudioTap {
-            queue.sync { tap.stop() }
+            // Jamais sur la file audio : `AudioDeviceStop` attend la fin du cycle en cours, qui attend
+            // lui-même cette file. Arrêter depuis la file figeait l'app (vu le 08/12/2026, après 4 jours).
+            tap.stop()
         }
         self.tap = nil
         processor = nil
